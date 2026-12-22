@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+/* Direction: a proof sheet on a light table. Cool grey surfaces, ink type, and one red pencil
+   that only ever marks something: a finding, a measurement or the score. */
+@theme {
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --color-table: #eef0f0;
+  --color-sheet: #ffffff;
+  --color-raised: #e4e7e7;
+  --color-ink: #15191a;
+  --color-ink-2: #474f51;
+  --color-ink-3: #626b6d;
+  --color-line: #15191a1c;
+  --color-pencil: #c4261d;
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html { color-scheme: light; background: var(--color-table); }
+  body { @apply bg-table font-sans text-[15px] leading-[22px] text-ink antialiased; }
+  button, summary, label, select { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  h1, h2, h3 { text-wrap: balance; }
+}
+
+@utility button {
+  @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-[15px] font-medium whitespace-nowrap transition-[background-color,transform] active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100;
+}
+@utility button-primary {
+  @apply bg-ink text-white hover:bg-[#2b3234];
+}
+@utility button-quiet {
+  @apply border border-line bg-sheet text-ink hover:bg-raised;
+}
+@utility field {
+  @apply w-full rounded-lg border border-[#15191a45] bg-sheet px-3 text-[15px] text-ink placeholder:text-ink-3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+}

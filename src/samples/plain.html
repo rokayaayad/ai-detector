@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FitTrack</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Inter", sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #333; line-height: 1.6; }
+.nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 42px; background: rgba(255, 255, 255, 0.95); }
+.logo { font-size: 22px; font-weight: 800; background: linear-gradient(135deg, #667eea, #764ba2); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.nav a { color: #764ba2; margin-left: 22px; text-decoration: none; }
+.hero { text-align: center; padding: 110px 20px; color: white; }
+.hero h1 { font-size: 58px; font-weight: 900; margin-bottom: 18px; text-shadow: 0 0 30px rgba(118, 75, 162, 0.8); }
+.hero p { font-size: 20px; max-width: 620px; margin: 0 auto 34px; opacity: 0.95; }
+.actions { display: flex; justify-content: center; gap: 14px; }
+.btn { padding: 15px 34px; border: none; border-radius: 50px; font-size: 16px; font-weight: 700; transition: all 0.3s ease; }
+.btn-primary { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; box-shadow: 0 10px 30px rgba(240, 147, 251, 0.5); }
+.btn-ghost { background: white; color: #667eea; }
+.btn:hover { transform: translateY(-3px) scale(1.05); }
+.features { padding: 70px 20px; background: #f8f9fa; text-align: center; }
+.features h2 { font-size: 38px; font-weight: 800; color: #764ba2; margin-bottom: 45px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 27px; max-width: 1100px; margin: 0 auto; }
+.card { background: white; padding: 33px; border-radius: 24px; box-shadow: 0 10px 40px rgba(102, 126, 234, 0.2); }
+.card .icon { font-size: 46px; margin-bottom: 13px; animation: float 3s ease-in-out infinite; }
+.card h3 { font-size: 21px; margin-bottom: 9px; }
+.card p { color: #666; }
+@keyframes float { 50% { transform: translateY(-10px); } }
+</style>
+</head>
+<body>
+<div class="nav"><div class="logo">💪 FitTrack</div><div><a href="#">Features</a><a href="#">Pricing</a></div></div>
+<section class="hero">
+  <h1>Transform Your Fitness Journey Today! 🚀</h1>
+  <p>Log workouts, plan meals and see your sleep in one place. Unleash your potential with cutting-edge habit tracking!</p>
+  <div class="actions"><button class="btn btn-primary">Start Your Journey 🔥</button><button class="btn btn-ghost">Learn More</button></div>
+</section>
+<section class="features">
+  <h2>Why Choose FitTrack? ✨</h2>
+  <div class="grid">
+    <div class="card"><div class="icon">🎯</div><h3>Smart Goals</h3><p>Set a weekly target and adjust it as you go!</p></div>
+    <div class="card"><div class="icon">📈</div><h3>Track Progress</h3><p>See each lift, run and rest day on one chart.</p></div>
+    <div class="card"><div class="icon">🍃</div><h3>Meal Plans</h3><p>Plan meals around your training week.</p></div>
+  </div>
+</section>
+</body>
+</html>
