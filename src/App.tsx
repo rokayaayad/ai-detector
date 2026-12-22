@@ -9,7 +9,9 @@ import { Findings } from "./ui/Findings";
 import { Frame, type Redline } from "./ui/Frame";
 import { InputPanel, type Request } from "./ui/InputPanel";
 import { Result } from "./ui/Result";
-import { Ruler } from "./ui/Ruler";
+import { ScoreHeader } from "./ui/ScoreHeader";
+import { TextReport } from "./ui/TextReport";
+import type { Block } from "./text/model";
 
 interface Report {
   name: string;
@@ -20,6 +22,8 @@ interface Report {
   ranked: World[];
   notes: string[];
 }
+
+interface TextInput { name: string; blocks: Block[]; notes: string[] }
 
 const ALL_PASSES = new Set<Pass>(PASSES.map((p) => p.id));
 
@@ -44,6 +48,7 @@ function redlinesFor(audit: Audit, selected: SignId | null): Redline[] {
 
 export function App() {
   const [report, setReport] = useState<Report | null>(null);
+  const [text, setText] = useState<TextInput | null>(null);
   const [result, setResult] = useState<CodeResult | null>(null);
   const [passes, setPasses] = useState(ALL_PASSES);
   const [selected, setSelected] = useState<SignId | null>(null);
@@ -78,7 +83,28 @@ export function App() {
     requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
   };
 
-  const analyze = (request: Request) =>
+  const analyzeText = (request: Extract<Request, { kind: "text" }>) =>
+    work(request.file ? "Reading the document" : "Analyzing", async (current) => {
+      let next: TextInput;
+      if (request.file) {
+        const { readDocx } = await import("./text/docx");
+        next = { name: request.file.name, ...(await readDocx(request.file)) };
+      } else {
+        const { parseText } = await import("./text/model");
+        next = { name: request.name ?? "Pasted text", blocks: parseText(request.text), notes: [] };
+        if (!next.blocks.length) throw new Error("There are no words in that text yet.");
+      }
+      if (!current()) return;
+      setText(next);
+      window.scrollTo(0, 0);
+    });
+
+  const analyze = (request: Request) => {
+    if (request.kind === "text") return analyzeText(request);
+    return analyzePage(request);
+  };
+
+  const analyzePage = (request: Exclude<Request, { kind: "text" }>) =>
     work(request.kind === "url" ? "Reading the page" : request.kind === "shot" ? "Reading the image" : "Auditing", async (current) => {
       if (request.kind === "shot") {
         const { analyzeShot } = await import("./screenshot/analyze");
@@ -92,7 +118,7 @@ export function App() {
       if (request.kind === "url") {
         const response = await fetch("/api/snapshot", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: request.url }) }).catch(() => null);
         const data = await response?.json().catch(() => null);
-        if (!response || !data) throw new Error("The app's server did not answer. Check that it is running, then try again");
+        if (!response || !data) throw new Error("Addresses need the app's own server, and it did not answer. Paste the page's code instead");
         if (!response.ok) throw new Error(data.error);
         input = { html: data.html, css: "" };
         name = data.url;
@@ -123,6 +149,7 @@ export function App() {
     setBusy(null);
     setError(null);
     setReport(null);
+    setText(null);
     setResult(null);
   };
 
@@ -135,11 +162,13 @@ export function App() {
         <a href="https://github.com/heydamir/unslop" className="text-ink-2 underline decoration-ink-3 underline-offset-4 hover:text-ink">Method<span className="max-sm:hidden">: unslop by Damir Sokolovsky</span></a>
       </header>
 
-      {!report ? (
+      {text ? (
+        <TextReport key={text.name} {...text} onReset={reset} />
+      ) : !report ? (
         <main className="grid grid-cols-1 items-start gap-x-16 gap-y-12 pt-8 pb-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:pt-16">
           <div>
-            <h1 className="text-[36px] leading-[1.08] font-medium tracking-[-0.02em] sm:text-[48px]">Find what makes a page look generated</h1>
-            <p className="mt-4 mb-8 max-w-[44ch] text-lg leading-7 text-ink-2">Get a slop score with every sign marked on the page, then a cleaned-up version in code to compare.</p>
+            <h1 className="text-[36px] leading-[1.08] font-medium tracking-[-0.02em] sm:text-[48px]">Find what makes a page or text look generated</h1>
+            <p className="mt-4 mb-8 max-w-[44ch] text-lg leading-7 text-ink-2">Get a slop score with every sign marked in place, then a cleaned-up version to compare.</p>
             <InputPanel busy={busy} error={error} onAnalyze={analyze} onSample={sample} />
           </div>
           <Example />
@@ -151,19 +180,7 @@ export function App() {
             <button type="button" onClick={reset} className="button button-quiet">Audit another page</button>
           </div>
 
-          <div className="mt-6 grid grid-cols-1 items-end gap-x-12 gap-y-6 lg:grid-cols-2">
-            <div>
-              <h1 ref={heading} tabIndex={-1} className="outline-none">
-                <span className="block text-ink-2">AI Slop Score</span>
-                <span className="mt-1 flex items-baseline gap-4">
-                  <span data-testid="score" className="text-[72px] leading-none font-medium tracking-[-0.03em] tabular-nums">{report.audit.score}%</span>
-                  <span className="text-xl font-medium">{VERDICTS[report.audit.verdict].name}</span>
-                </span>
-              </h1>
-              <p className="mt-4 max-w-[56ch] text-ink-2">{VERDICTS[report.audit.verdict].line}</p>
-            </div>
-            <Ruler marks={[{ value: report.audit.score, label: "Score" }]} />
-          </div>
+          <ScoreHeader title="AI Slop Score" score={report.audit.score} verdict={report.audit.verdict} copy={VERDICTS} headingRef={heading} />
           {report.notes.length > 0 && <ul className="mt-6 grid grid-cols-1 max-w-[80ch] gap-1 text-sm text-ink-2">{report.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
 
           <div className="mt-10 grid grid-cols-1 items-start gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -172,7 +189,7 @@ export function App() {
             </div>
             <section className="lg:max-h-[720px] lg:overflow-y-auto lg:pr-2">
               <h2 className="mb-4 text-lg font-medium">Audit</h2>
-              <Findings findings={report.audit.findings} selected={selected} onSelect={setSelected} />
+              <Findings order={PASSES.map((p) => p.name)} items={report.audit.findings.map(({ sign, hits }) => ({ id: sign, hits, ...SIGNS[sign], group: PASSES.find((p) => p.id === SIGNS[sign].pass)!.name }))} selected={selected} onSelect={setSelected} />
             </section>
           </div>
 
@@ -199,7 +216,7 @@ export function App() {
       )}
 
       <footer className="flex flex-wrap gap-x-6 gap-y-1 border-t border-line py-6 text-sm text-ink-3">
-        <span>The score counts known habits of generated design. It does not prove who made a page</span>
+        <span>The score counts known habits of generated design and writing. It does not prove who made a page or wrote a text</span>
       </footer>
     </div>
   );

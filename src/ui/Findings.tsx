@@ -1,36 +1,38 @@
-import { type Finding, PASSES, SIGNS, type SignId } from "../engine/signs";
+export interface FindingItem<T extends string> { id: T; group: string; name: string; fix: string; hits: { where: string; what: string }[] }
 
-interface Props {
-  findings: Finding[];
-  selected: SignId | null;
-  onSelect: (sign: SignId | null) => void;
+interface Props<T extends string> {
+  /** Group headings, in the order to show them. */
+  order: string[];
+  items: FindingItem<T>[];
+  selected: T | null;
+  onSelect: (id: T | null) => void;
 }
 
-export function Findings({ findings, selected, onSelect }: Props) {
-  const groups = PASSES.map((p) => ({ ...p, items: findings.filter((f) => SIGNS[f.sign].pass === p.id) })).filter((g) => g.items.length);
+export function Findings<T extends string>({ order, items, selected, onSelect }: Props<T>) {
+  const groups = order.map((name) => ({ name, items: items.filter((f) => f.group === name) })).filter((g) => g.items.length);
   if (!groups.length) return <p className="text-ink-2">No signs found</p>;
   return (
     <div className="grid grid-cols-1 gap-6">
       {groups.map((group) => (
-        <section key={group.id}>
+        <section key={group.name}>
           <h3 className="mb-1 text-sm text-ink-3">{group.name}</h3>
           <ul>
-            {group.items.map(({ sign, hits }) => {
-              const open = selected === sign;
+            {group.items.map(({ id, name, fix, hits }) => {
+              const open = selected === id;
               return (
-                <li key={sign} className="border-t border-line">
-                  <button type="button" aria-expanded={open} onClick={() => onSelect(open ? null : sign)} className="flex min-h-10 w-full items-center justify-between gap-3 text-left font-medium transition-colors hover:text-pencil aria-expanded:text-pencil">
-                    {SIGNS[sign].name}
+                <li key={id} className="border-t border-line">
+                  <button type="button" aria-expanded={open} onClick={() => onSelect(open ? null : id)} className="flex min-h-10 w-full items-center justify-between gap-3 text-left font-medium transition-colors hover:text-pencil aria-expanded:text-pencil">
+                    {name}
                     <span className="font-mono text-xs font-normal text-ink-3 tabular-nums">{hits.length}</span>
                   </button>
                   {open && (
                     <div className="pb-3 text-sm text-ink-2">
-                      <p>Fix: {SIGNS[sign].fix.charAt(0).toLowerCase() + SIGNS[sign].fix.slice(1)}</p>
+                      <p>Fix: {fix.charAt(0).toLowerCase() + fix.slice(1)}</p>
                       <ul className="mt-2 grid grid-cols-1 gap-2">
                         {hits.slice(0, 5).map((h, i) => (
                           <li key={i} className="min-w-0">
-                            <span className="block truncate font-mono text-xs text-ink">{h.where}</span>
-                            <span className="block truncate font-mono text-xs text-ink-3" title={h.what}>{h.what}</span>
+                            <span dir="auto" className="block truncate font-mono text-xs text-ink">{h.where}</span>
+                            <span dir="auto" className="block truncate font-mono text-xs text-ink-3" title={h.what}>{h.what}</span>
                           </li>
                         ))}
                       </ul>
